@@ -13,271 +13,243 @@
 <body>
 <header class="bar">
   <div class="bar-in">
-    <a class="brand" href="#top">Boolean oracle compilation</a>
-    <nav class="toc" aria-label="Sections">
-      <a href="#summary">Summary</a><a href="#method">Method</a><a href="#results">Results</a>
-      <a href="#coverage">Coverage</a><a href="#hardware">Hardware</a><a href="#studies">Studies</a>
-      <a href="#time">Over time</a><a href="#discussion">Discussion</a>
+    <a class="brand" href="#overview">Boolean oracle compilation</a>
+    <nav class="tabs" role="tablist" aria-label="Pages">
+      <a role="tab" href="#overview" data-tab="overview">Overview</a>
+      <a role="tab" href="#results" data-tab="results">Results</a>
+      <a role="tab" href="#reliability" data-tab="reliability">Reliability</a>
+      <a role="tab" href="#studies" data-tab="studies">Studies</a>
+      <a role="tab" href="#method" data-tab="method">Method</a>
     </nav>
-    <button class="themebtn" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
+    <button class="themebtn" id="theme" type="button" aria-label="Switch light or dark theme">
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg>
+    </button>
   </div>
 </header>
 
-<div class="hero" id="top">
-  <div class="hero-in">
-    <p class="eyebrow">Benchmark · bachelor thesis 2022/23, re-run and extended in 2026</p>
-    <h1>How well do quantum compilers handle Boolean functions?</h1>
-    <p class="lead">Many quantum algorithms use a classical Boolean function as a reversible <em>oracle</em>.
-    This project measures how many gates eleven compilers need to turn such oracles into hardware circuits, on six qubit layouts,
-    and checks every circuit by simulation. The benchmark runs again every month with the newest compiler releases.</p>
-    <p class="byline">Jannik Pflieger · <a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">Code and data on GitHub</a></p>
-    <div class="tiles" id="tiles"></div>
-  </div>
-</div>
-
 <main>
 
-<section id="summary">
-  <h2>Summary</h2>
-  <div class="card findings-card">
-    <ul class="findings" id="findings">
-      <li>The numbers in this text are from the run of 27 November 2026 (4,490 compile jobs, pinned versions). The charts and tables always show the newest run.</li>
-      <li><b>Compilers that see the Boolean function beat generic matrix synthesis by one to two orders of magnitude.</b> For AND on 6 qubits the best function-based result is 49 two-qubit gates (MQT), against 902 to 1,824 for Qiskit's matrix input, Qibo, quilc, Cirq and PennyLane. Matrix synthesis grows like 4<sup>n</sup>, so it reaches only 6 to 10 qubits within the 600 s limit.</li>
-      <li><b>No compiler is best for every function.</b> Qrisp's Gray synthesis gives the fewest gates for majority, comparator and random truth tables (for example 126 two-qubit gates for a random function on 7 qubits, against 446 for tket and 680 for Qrisp PPRM). MQT is best for AND and XOR, Qrisp PPRM for the adder. Qrisp's Gray synthesis is wrong for XOR and the adder with 4 or more qubits (96 wrong results), so its low counts only count where it is verified.</li>
-      <li><b>Real device layouts cost a factor of about 1.5 to 3 in two-qubit gates</b> compared with full connectivity (median over all verified cases). On IBM heavy-hex the factor is 1.5 to 1.9 for most compilers and 2.5 to 3.1 for Qrisp (routed by Qiskit's Sabre pass) and MQT.</li>
-      <li><b>Estimated success probability follows the gate count.</b> For a random function on 6 qubits on IBM heavy-hex it is 0.68 with Qrisp Gray, 0.32 with tket and 0.03 with Qiskit's expression input; most matrix-synthesis circuits are close to 0.</li>
-      <li><b>Helper qubits pay off strongly.</b> A 13-control AND (14 qubits) needs 1,084 two-qubit gates in Qiskit without helpers and 72 with one clean helper qubit; with one helper that may be in any state (dirty) it needs 138.</li>
-      <li><b>Compared with the thesis (2022)</b>, Qiskit's AND and OR circuits got much smaller (AND on 10 qubits: 1,532 → 288 two-qubit gates), but XOR got much larger (6 qubits: 5 → 1,280), because the current Boolean oracle no longer recognises XOR terms.</li>
-      <li>Two compiler problems were found: the Qrisp Gray synthesis bug above, and in MQT QMAP 3.11 the default dynamic initial layout reports a wrong <code>initial_layout</code> (MQT's own checker QCEC confirms the mismatch). MQT is therefore run with the static initial layout. quilc returned 10 wrong circuits on grid, ring and Sycamore layouts; the one small case among them was correct when run again locally, so the cause is probably numerical.</li>
+<!-- ============================================================ overview -->
+<section class="page" id="page-overview" data-page="overview">
+  <div class="intro">
+    <h1>How well do quantum compilers handle Boolean functions?</h1>
+    <p class="lead">Eleven compilers turn reversible Boolean oracles into circuits for six qubit layouts. Every circuit is checked by simulation.</p>
+    <dl class="stats" id="stats"></dl>
+  </div>
+
+  <div class="fgrid">
+    <article class="finding span2">
+      <header><span class="fnum">1</span><h2 id="f1-title">Knowing the function beats generic matrix synthesis</h2></header>
+      <p class="callout" id="f1-text"></p>
+      <div class="controls"><div class="seg" id="f1-func" role="group" aria-label="Function"></div></div>
+      <div id="f1-chart"></div>
+    </article>
+
+    <article class="finding span2">
+      <header><span class="fnum">2</span><h2>No compiler is best for every function</h2></header>
+      <p class="callout" id="f2-text"></p>
+      <div class="controls"><div class="seg wrap" id="f2-topo" role="group" aria-label="Layout"></div></div>
+      <div class="table-wrap" id="f2-table"></div>
+      <div class="scale" id="f2-scale"></div>
+    </article>
+
+    <article class="finding">
+      <header><span class="fnum">3</span><h2>Device layouts cost extra gates</h2></header>
+      <p class="callout" id="f3-text"></p>
+      <div class="legend static" id="f3-legend"></div>
+      <div id="f3-chart"></div>
+    </article>
+
+    <article class="finding">
+      <header><span class="fnum">4</span><h2>Fewer gates, better odds on hardware</h2></header>
+      <p class="callout" id="f4-text"></p>
+      <div class="controls">
+        <label class="sel"><span>Function</span> <select id="f4-func"></select></label>
+        <label class="sel"><span>Qubits</span> <select id="f4-size"></select></label>
+        <label class="sel"><span>Device</span> <select id="f4-plat"></select></label>
+      </div>
+      <div id="f4-chart"></div>
+    </article>
+
+    <article class="finding">
+      <header><span class="fnum">5</span><h2>Helper qubits pay off</h2></header>
+      <p class="callout" id="f5-text"></p>
+      <div id="f5-chart"></div>
+    </article>
+
+    <article class="finding">
+      <header><span class="fnum">6</span><h2>Changes since 2022</h2></header>
+      <p class="callout" id="f6-text"></p>
+      <div class="table-wrap" id="f6-table"></div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================ results -->
+<section class="page" id="page-results" data-page="results" hidden>
+  <h1>Results</h1>
+  <div class="card">
+    <div class="controls">
+      <label class="sel"><span>Function</span> <select id="ex-func"></select></label>
+      <label class="sel"><span>Layout</span> <select id="ex-topo"></select></label>
+      <label class="sel"><span>Metric</span> <select id="ex-metric"></select></label>
+      <div class="seg" id="ex-family" role="group" aria-label="Compiler group"></div>
+    </div>
+    <div class="legend" id="ex-legend"></div>
+    <div id="ex-chart"></div>
+    <p class="note">Log scale. Hollow points: too large to simulate. Gaps: timeout, error or wrong result.</p>
+  </div>
+  <div class="card">
+    <h2 class="cardh">Numbers</h2>
+    <div class="table-wrap" id="ex-table"></div>
+  </div>
+</section>
+
+<!-- ============================================================ reliability -->
+<section class="page" id="page-reliability" data-page="reliability" hidden>
+  <h1>Reliability</h1>
+  <p class="sub">Outcome of every compile job in the main benchmark.</p>
+  <div class="card">
+    <div class="legend static" id="rel-legend"></div>
+    <div class="table-wrap" id="rel-table"></div>
+  </div>
+  <div class="card">
+    <h2 class="cardh">Largest verified size</h2>
+    <div class="controls"><div class="seg wrap" id="cov-topo" role="group" aria-label="Layout"></div></div>
+    <div class="table-wrap" id="cov-table"></div>
+    <p class="note">Small text: why the series stopped. ⏱ time limit · M memory limit · ✗ wrong result · ! error · * not simulated</p>
+  </div>
+  <div class="card">
+    <h2 class="cardh">Compiler problems found</h2>
+    <ul class="tight">
+      <li><b>Qrisp Gray synthesis</b>: wrong circuits for XOR and the adder from 4 qubits.</li>
+      <li><b>MQT QMAP 3.11</b>: the dynamic initial layout reports a wrong <code>initial_layout</code>; MQT runs with the static layout here.</li>
+      <li><b>quilc</b>: a few wrong circuits on restricted layouts, probably numerical.</li>
     </ul>
   </div>
 </section>
 
-<section id="background">
-  <h2>Background</h2>
-  <div class="cols">
-    <div>
-      <h3>Boolean functions as quantum operations</h3>
-      <p>A quantum computer can only apply reversible operations. A Boolean function
-      <i>f</i>: {0,1}<sup><i>n</i></sup> → {0,1}<sup><i>m</i></sup> is therefore implemented with <i>m</i> extra output qubits:</p>
-      <p class="formula">|<i>x</i>, <i>y</i>⟩ ↦ |<i>x</i>, <i>y</i> ⊕ <i>f</i>(<i>x</i>)⟩</p>
-      <p>The inputs stay unchanged and each output qubit is flipped when its output bit is 1. As a matrix this is a permutation
-      of the computational basis states. Such matrices have much more structure than an arbitrary unitary of the same size,
-      so a good compiler should need far fewer gates for them.</p>
+<!-- ============================================================ studies -->
+<section class="page" id="page-studies" data-page="studies" hidden>
+  <h1>Studies</h1>
+  <div class="card">
+    <h2 class="cardh">Optimisation levels</h2>
+    <div class="controls">
+      <div class="seg" id="lvl-func" role="group" aria-label="Function"></div>
+      <div class="seg" id="lvl-topo" role="group" aria-label="Layout"></div>
     </div>
-    <div>
-      <h3>What a compiler has to do</h3>
-      <ol>
-        <li><b>Synthesis:</b> express the operation in a fixed set of native gates (single-qubit rotations and CNOT or CZ).</li>
-        <li><b>Mapping and routing:</b> place logical qubits on physical qubits and insert SWAP operations when two qubits that
-        must interact are not connected.</li>
-        <li><b>Optimisation:</b> remove or merge redundant gates.</li>
-      </ol>
-      <p>Two-qubit gates are the main source of error on current hardware, so their number is the main metric.
-      Depth, T-count, compile time, memory and an estimated success probability are reported as well.</p>
+    <div class="grid3" id="lvl-charts"></div>
+    <p class="note">Where lines overlap, the levels give the same result (lower levels are drawn thicker).</p>
+  </div>
+  <div class="card">
+    <h2 class="cardh">Helper qubits (Qiskit multi-controlled X)</h2>
+    <div class="controls">
+      <div class="seg" id="anc-func" role="group" aria-label="Function"></div>
+      <div class="seg" id="anc-topo" role="group" aria-label="Layout"></div>
+      <div class="seg" id="anc-metric" role="group" aria-label="Metric"></div>
+    </div>
+    <div class="legend static" id="anc-legend"></div>
+    <div id="anc-chart"></div>
+    <p class="note">x-axis: logical qubits, helpers come on top. Clean helpers start in |0⟩, dirty ones in any state.</p>
+  </div>
+  <div class="card">
+    <h2 class="cardh">2022 vs. now</h2>
+    <div class="controls">
+      <div class="seg" id="old-func" role="group" aria-label="Function"></div>
+      <div class="seg" id="old-topo" role="group" aria-label="Layout"></div>
+    </div>
+    <div class="legend static" id="old-legend"></div>
+    <div id="old-chart"></div>
+    <p class="note">Dashed: thesis (late 2022). Solid: latest run.</p>
+  </div>
+</section>
+
+<!-- ============================================================ method -->
+<section class="page" id="page-method" data-page="method" hidden>
+  <h1>Method</h1>
+  <div class="cols3">
+    <div class="card">
+      <h2 class="cardh">Oracle</h2>
+      <p>|<i>x</i>, <i>y</i>⟩ ↦ |<i>x</i>, <i>y</i> ⊕ <i>f</i>(<i>x</i>)⟩ on inputs plus outputs.</p>
+    </div>
+    <div class="card">
+      <h2 class="cardh">Compile</h2>
+      <p>Best input form per compiler, highest optimisation, gate set {R<sub>x</sub>, R<sub>y</sub>, R<sub>z</sub>, P, CX}.</p>
+    </div>
+    <div class="card">
+      <h2 class="cardh">Check</h2>
+      <p>Simulated up to 24 qubits. Limits: <span id="timeout-note">600 s</span>, 3.5 GB per job.</p>
     </div>
   </div>
-</section>
 
-<section id="method">
-  <h2>Method</h2>
-  <h3>Boolean functions</h3>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Function</th><th>Definition</th><th class="num">Outputs</th><th class="num">Qubits</th></tr></thead>
-    <tbody id="func-table"></tbody>
-  </table></div>
-  <p class="note">The first seven functions are those of the thesis. Majority generalises two-of-three, the comparator and the adder
-  are common building blocks of arithmetic oracles, and the random truth tables (fixed seed per size) have no structure a compiler could exploit.
-  For orientation: a Toffoli gate needs 6 CNOTs, XOR needs one CNOT per input, and generic unitary synthesis needs on the order of
-  4<sup><i>n</i></sup> CNOTs.</p>
-
-  <h3>Qubit layouts</h3>
-  <p>Four generic graphs from the thesis, sized to the circuit, and two device layouts. Compilers may use any qubits of the device.</p>
-  <div class="topo-row" id="topo-row"></div>
-  <p class="note">An all-to-all trapped-ion device (IonQ) has the connectivity of the fully connected graph. It is not compiled
-  separately; it only has its own noise model in the hardware section.</p>
-
-  <h3>Compilers</h3>
-  <p>Each compiler gets the oracle in the form it supports best and uses its own standard pipeline at its highest
-  optimisation setting. Where a tool has a Boolean-function interface, it is used; otherwise the permutation matrix is passed.
-  The compilers fall into two groups, which are shown separately in the charts.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Compiler</th><th>Version</th><th>Input</th><th>Pipeline</th></tr></thead>
-    <tbody>
-    <tr class="grp"><td colspan="4">Uses the Boolean function</td></tr>
-    <tr><td>Qiskit (expression)</td><td data-version="qiskit"></td><td>Boolean expressions (<code>BitFlipOracleGate</code>)</td><td><code>transpile</code>, optimisation level 3, Sabre routing</td></tr>
-    <tr><td>tket</td><td data-version="pytket"></td><td>Permutation (<code>ToffoliBox</code>)</td><td><code>FullPeepholeOptimise</code>, <code>DefaultMappingPass</code>, resynthesis after routing</td></tr>
-    <tr><td>quilc (Rigetti)</td><td data-version="quilc"></td><td>Permutation (<code>DEFGATE … AS PERMUTATION</code>)</td><td>quilc command line with a custom chip description</td></tr>
-    <tr><td>Qrisp (PPRM / Gray)</td><td data-version="qrisp"></td><td>Truth table (<code>TruthTable.q_synth</code>)</td><td>Logic synthesis, translation to the gate set without optimisation, Sabre routing from Qiskit</td></tr>
-    <tr><td>MQT (SyReC + QMAP)</td><td data-version="mqt-qmap"></td><td>SyReC program of the expressions</td><td>Line-aware SyReC synthesis, helper lines uncomputed, QMAP heuristic mapping with its optimisations</td></tr>
-    <tr><td>Textbook construction</td><td data-version="qiskit"></td><td>Hand-written circuit (AND, OR, XOR, thesis functions)</td><td>Mapped by Qiskit with the same settings; a reference point, not a compiler</td></tr>
-    <tr class="grp"><td colspan="4">Generic matrix synthesis</td></tr>
-    <tr><td>Qiskit (matrix)</td><td data-version="qiskit"></td><td>Permutation matrix (<code>UnitaryGate</code>)</td><td><code>transpile</code>, optimisation level 3</td></tr>
-    <tr><td>Cirq</td><td data-version="cirq-core"></td><td>Matrix</td><td>Quantum Shannon decomposition, <code>optimize_for_target_gateset</code>, <code>RouteCQC</code></td></tr>
-    <tr><td>PennyLane</td><td data-version="pennylane"></td><td>Matrix (<code>QubitUnitary</code>)</td><td><code>decompose</code>, <code>compile</code>, <code>transpile</code></td></tr>
-    <tr><td>Qibo</td><td data-version="qibo"></td><td>Matrix (<code>Unitary</code>)</td><td>Transpiler preset, optimisation level 2, Sabre placement and routing</td></tr>
-    <tr><td>BQSKit</td><td data-version="bqskit"></td><td>Matrix</td><td><code>compile</code>, optimisation level 2, numerical synthesis with mapping</td></tr>
-    </tbody>
-  </table></div>
-  <p class="note">Cirq and quilc use CZ instead of CNOT; one CNOT equals one CZ plus single-qubit gates, so the counts are comparable.
-  Matrix input is limited to 12 qubits (a 4096 × 4096 matrix).</p>
-
-  <h3>Measurements and correctness check</h3>
-  <ul>
-    <li><b>Gate counts and depth</b> of the compiled circuit, including SWAPs (counted as three two-qubit gates).</li>
-    <li><b>T-count:</b> every single-qubit gate is written as R<sub>z</sub>R<sub>x</sub>R<sub>z</sub>. An angle that is an odd multiple of π/4
-    counts as one T gate, a multiple of π/2 is free (Clifford). Any other angle is counted separately as an <em>arbitrary rotation</em>,
-    which a fault-tolerant computer would have to approximate with many T gates. No compiler here optimises for T-count.</li>
-    <li><b>Compile time and peak memory</b> of the compile process (memory includes loading the library).</li>
-    <li>Each job runs in its own process with a time limit (<span id="timeout-note">600 s</span>; BQSKit gets twice as long).
-    When a size times out, larger sizes of the same series are not attempted.</li>
-    <li><b>Correctness:</b> every circuit is simulated. With the initial and final qubit placement reported by the compiler, every basis input
-    (or a random subset for large circuits) must map to the right output with a common phase, with infidelity below 10<sup>−6</sup>.
-    Helper qubits must start and end in |0⟩. Wrong results are marked ✗ and left out of the charts. Circuits on more than 24 qubits are not simulated.</li>
-  </ul>
-</section>
-
-<section id="results">
-  <h2>Results</h2>
-  <p>Each panel is one layout; the x-axis is the number of logical qubits (inputs plus outputs). Logarithmic y-axis.
-  Hollow points are circuits too large to simulate. Missing points mean a timeout, an error or a wrong result; see the coverage table.</p>
-  <div class="controls">
-    <label class="sel">Function <select id="func-sel"></select></label>
-    <div class="seg" id="family-seg" role="group" aria-label="Compiler group"></div>
+  <div class="card">
+    <h2 class="cardh">Compilers</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Compiler</th><th>Version</th><th>Input</th></tr></thead>
+      <tbody>
+      <tr class="grp"><td colspan="3">Uses the Boolean function</td></tr>
+      <tr><td>Qiskit (expression)</td><td data-version="qiskit"></td><td>Boolean expression</td></tr>
+      <tr><td>tket</td><td data-version="pytket"></td><td>Permutation (<code>ToffoliBox</code>)</td></tr>
+      <tr><td>quilc</td><td data-version="quilc"></td><td>Permutation gate</td></tr>
+      <tr><td>Qrisp (PPRM, Gray)</td><td data-version="qrisp"></td><td>Truth table</td></tr>
+      <tr><td>MQT (SyReC + QMAP)</td><td data-version="mqt-qmap"></td><td>SyReC program</td></tr>
+      <tr><td>Textbook construction</td><td data-version="qiskit"></td><td>Hand-written reference</td></tr>
+      <tr class="grp"><td colspan="3">Generic matrix synthesis</td></tr>
+      <tr><td>Qiskit (matrix)</td><td data-version="qiskit"></td><td>Matrix</td></tr>
+      <tr><td>Cirq</td><td data-version="cirq-core"></td><td>Matrix</td></tr>
+      <tr><td>PennyLane</td><td data-version="pennylane"></td><td>Matrix</td></tr>
+      <tr><td>Qibo</td><td data-version="qibo"></td><td>Matrix</td></tr>
+      <tr><td>BQSKit</td><td data-version="bqskit"></td><td>Matrix</td></tr>
+      </tbody>
+    </table></div>
   </div>
-  <div class="controls"><div class="seg wrap" id="metric-seg" role="group" aria-label="Metric"></div></div>
-  <div class="legend" id="legend"></div>
-  <div class="grid3" id="charts"></div>
-  <details>
-    <summary>Show the numbers as a table</summary>
-    <div class="table-wrap" id="main-table"></div>
-  </details>
-</section>
 
-<section id="coverage">
-  <h2>Coverage</h2>
-  <p>Largest verified circuit (logical qubits) per compiler and function, and why the series stopped. A darker cell means a larger share of the
-  tested sizes was compiled correctly.</p>
-  <div class="controls"><div class="seg wrap" id="cov-topo-seg" role="group" aria-label="Layout"></div></div>
-  <div class="table-wrap" id="coverage-table"></div>
-  <p class="note">⏱ time limit reached, M memory limit (3.5 GB per job) reached, ✗ wrong result, ! error raised by the compiler, ∅ not run (the compiler or textbook construction does not cover this function).</p>
-</section>
-
-<section id="hardware">
-  <h2>Hardware and noise</h2>
-  <p>Fewer gates only matter if they lead to better results on hardware. As a simple estimate, the success probability of a circuit is
-  the product of the gate fidelities, (1 − <i>e</i><sub>1</sub>)<sup><i>N</i><sub>1</sub></sup> (1 − <i>e</i><sub>2</sub>)<sup><i>N</i><sub>2</sub></sup>,
-  with <i>N</i><sub>1</sub>, <i>N</i><sub>2</sub> the numbers of single- and two-qubit gates. This ignores decoherence during idle times,
-  crosstalk and readout (readout is the same for every compiler). The error rates are representative values for one device of each family:</p>
-  <div class="table-wrap" id="noise-table"></div>
-  <div class="controls">
-    <label class="sel">Function <select id="hw-func"></select></label>
-    <label class="sel">Qubits <select id="hw-size"></select></label>
+  <div class="card">
+    <h2 class="cardh">Functions</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Function</th><th>Definition</th><th class="num">Qubits</th></tr></thead>
+      <tbody id="func-table"></tbody>
+    </table></div>
   </div>
-  <div class="table-wrap" id="hw-table"></div>
-</section>
 
-<section id="studies">
-  <h2>Studies</h2>
-  <h3>Optimisation levels</h3>
-  <p>The main results use each compiler's highest setting. Here Qiskit (levels 0 to 3) and tket (0: no optimisation, 1: <code>SynthesiseTket</code>,
-  2: <code>FullPeepholeOptimise</code>) are compared, and MQT's line-aware synthesis with its cost-aware variant, which uses more helper lines.</p>
-  <div class="controls">
-    <div class="seg" id="lvl-func-seg" role="group" aria-label="Function"></div>
-    <div class="seg" id="lvl-topo-seg" role="group" aria-label="Layout"></div>
+  <div class="card">
+    <h2 class="cardh">Layouts</h2>
+    <div class="topo-row" id="topo-row"></div>
   </div>
-  <div class="grid3" id="lvl-charts"></div>
 
-  <h3>Helper qubits (ancillas)</h3>
-  <p>AND and OR are a single multi-controlled X gate (MCX). Qiskit offers several MCX constructions that trade helper qubits for gates.
-  Clean helpers start in |0⟩; dirty helpers may be in any state and are restored.</p>
-  <div class="controls">
-    <div class="seg" id="anc-func-seg" role="group" aria-label="Function"></div>
-    <div class="seg" id="anc-topo-seg" role="group" aria-label="Layout"></div>
-    <div class="seg" id="anc-metric-seg" role="group" aria-label="Metric"></div>
+  <div class="card">
+    <h2 class="cardh">Error rates for the success estimate</h2>
+    <div class="table-wrap" id="noise-table"></div>
   </div>
-  <div class="legend" id="anc-legend"></div>
-  <div class="narrow" id="anc-chart"></div>
-  <p class="note">The x-axis counts the logical qubits only (inputs and output); the helper qubits come on top.
-  Dirty helpers are checked with helpers in |0⟩ only.</p>
-</section>
 
-<section id="then-now">
-  <h2>2022 vs. now</h2>
-  <p>Dashed lines are the numbers reported in the thesis (software of late 2022), solid lines the latest run.
-  For pyQuil 2022 the count includes CZ and XY gates. The 2022 Qiskit numbers used <code>BooleanExpression</code> with the Tweedledum library,
-  which is no longer part of Qiskit; the current numbers use its successor, <code>BitFlipOracleGate</code>.</p>
-  <div class="controls">
-    <div class="seg" id="old-func-seg" role="group" aria-label="Function"></div>
-    <div class="seg" id="old-topo-seg" role="group" aria-label="Layout"></div>
+  <div class="card">
+    <h2 class="cardh">Runs</h2>
+    <div class="table-wrap" id="runs-table"></div>
+    <p class="note">Re-run monthly on GitHub Actions. Raw data per run in <code>results/runs/</code>; latest: <a href="data/results.json">results.json</a>.</p>
   </div>
-  <div class="legend" id="old-legend"></div>
-  <div class="narrow" id="old-chart"></div>
-</section>
 
-<section id="time">
-  <h2>Over time</h2>
-  <p>The benchmark runs on GitHub Actions on the first day of every month with the newest release of every compiler.
-  Each run is stored with its exact versions, so changes between releases show up here.</p>
-  <div class="table-wrap" id="runs-table"></div>
-  <div class="controls">
-    <label class="sel">Function <select id="hist-func"></select></label>
-    <label class="sel">Layout <select id="hist-topo"></select></label>
-    <label class="sel">Qubits <select id="hist-size"></select></label>
+  <div class="card">
+    <h2 class="cardh">Limitations</h2>
+    <ul class="tight">
+      <li>Matrix synthesis stops at 6 to 10 qubits within the time limit.</li>
+      <li>Helper qubits are only checked for input |0⟩.</li>
+      <li>One seed per job; one error rate per device.</li>
+      <li>MQT needs more helper lines than the device layouts have for large majority and random functions.</li>
+    </ul>
   </div>
-  <div class="table-wrap" id="hist-table"></div>
-</section>
 
-<section id="discussion">
-  <h2>Discussion</h2>
-  <div id="discussion-body">
-    <p>The main result of the thesis still holds: a compiler that knows it is compiling a Boolean function produces far smaller circuits than one that only sees the matrix. The gap grows with the number of qubits, since generic unitary synthesis needs on the order of 4<sup>n</sup> two-qubit gates, while the best Boolean synthesis for AND, OR, the comparator and the adder grows roughly linearly or quadratically.</p>
-    <p>Among the Boolean methods the choice of synthesis matters more than the choice of compiler. Functions with a short expression (AND, XOR, the adder) are compiled well by expression-based tools (MQT, Qiskit, Qrisp PPRM). Functions given only as a truth table, or with many product terms (majority, random functions), favour Qrisp's Gray synthesis, which uses phase rotations instead of Toffoli gates. That has a cost the two-qubit count does not show: its circuits need arbitrary-angle rotations, which are expensive on a fault-tolerant computer, while MQT and Qiskit produce Clifford+T circuits (see the T-count and rotation metrics).</p>
-    <p>MQT uses extra helper lines from its SyReC synthesis, so its circuits use more qubits than the others (for example 11 helpers for a random 3-input function). On restricted layouts these helpers have to be routed too, which is why MQT's layout overhead is larger than that of most other compilers.</p>
-    <p>Optimisation levels matter mainly on restricted layouts. On the fully connected layout Qiskit's levels 0 to 3 differ by at most 2 %; on heavy-hex level 0 needs a median of 1.9 times (up to 2.8 times) the two-qubit gates of level 3. For tket the highest level changes nothing for AND and OR, but saves up to 88 % for XOR, majority and the adder.</p>
-    <p>The estimated success probability is a simple model (independent gate errors, no idle or readout errors), but it shows the practical consequence: on today's devices only circuits with at most a few hundred two-qubit gates have a reasonable chance of giving the right answer, which rules out generic synthesis beyond about 5 qubits.</p>
-  </div>
-  <h3>What could be improved</h3>
-  <ul id="improve">
-    <li><b>More synthesis methods for the same function.</b> ESOP-based synthesis (as in the old tweedledum library or Caterpillar), LUT-based hierarchical synthesis, or exact synthesis for small functions would show how far the current compilers are from the best known circuits.</li>
-    <li><b>Phase oracles.</b> Many algorithms (Grover, Deutsch-Jozsa) only need the phase version (−1)<sup>f(x)</sup>, which saves the output qubit and often half of the gates.</li>
-    <li><b>Larger functions from real use</b>, for example the arithmetic and control benchmarks of the EPFL suite or RevLib, instead of only synthetic functions.</li>
-    <li><b>Noise-aware compilation and real calibration data.</b> The success estimate uses one representative error rate per platform. Daily calibration data, or a short run on real hardware, would show whether the ranking holds.</li>
-    <li><b>Fault-tolerant cost.</b> Counting T gates after synthesising the arbitrary rotations (for example with gridsynth) would compare the Gray and Toffoli-based approaches fairly.</li>
-    <li><b>Statistics.</b> Compilers with random choices (Sabre, quilc, BQSKit) should be run with several seeds and reported with a spread.</li>
-  </ul>
-  <h3>Limitations</h3>
-  <ul id="limits">
-    <li>The matrix input is limited to 12 qubits (a 4,096 × 4,096 matrix); in practice matrix synthesis stops at 6 to 10 qubits because of the 600 s time limit (1,200 s for BQSKit, which reaches only 4 to 5 qubits).</li>
-    <li>Each job has a memory limit of 3.5 GB (status "memory limit"); this ends, for example, Qiskit's XOR series at 15 qubits and quilc's larger cases. Peak memory includes importing the libraries (about 100 to 300 MB).</li>
-    <li>Circuits with more than 24 used qubits are not simulated (marked "not simulated"); circuits with more than about 16 qubits are checked on a random sample of inputs.</li>
-    <li>Helper qubits are checked only for the input |0⟩. Helpers declared as "dirty" are not tested with other starting states.</li>
-    <li>MQT synthesises from the Boolean expression with SyReC; its line-aware synthesis needs more helper lines than heavy-hex (57) or Sycamore (54) have for majority and random functions with 5 or more inputs.</li>
-    <li>quilc runs out of memory or heap at 7 to 9 qubits in many cases.</li>
-    <li>IonQ is modelled only by its error rates on the fully connected layout; its native gates (MS, GPi) are not used.</li>
-    <li>staq is not included, because its Python package (pystaq) has no installable release for current Python versions; building it from source was not part of this setup.</li>
-    <li>The Qrisp results on restricted layouts depend on Qiskit's Sabre routing, since Qrisp has no routing of its own.</li>
-  </ul>
-</section>
-
-<section id="reproduce">
-  <h2>Reproduce</h2>
-  <p>Every run stores its results and exact package versions under <code>results/runs/</code>. To repeat a run locally:</p>
-<pre><code>python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python -m venv venvs/qrisp && venvs/qrisp/bin/pip install -r requirements-qrisp.txt
-python -m venv venvs/mqt && venvs/mqt/bin/pip install -r requirements-mqt.txt
+  <div class="card">
+    <h2 class="cardh">Reproduce</h2>
+<pre><code>pip install -r requirements.txt                # + requirements-qrisp.txt, requirements-mqt.txt in own venvs
 docker pull rigetti/quilc:1.26.0
-python -m bench.run --list                                   # shard names
-python -m bench.run --shard main/tket/line --out out.jsonl   # one shard
-python -m bench.job mqt adder 4 heavy_hex                    # one job</code></pre>
-  <p>The workflow <code>.github/workflows/benchmark.yml</code> runs all shards in parallel and can be started by hand with pinned or newest versions.</p>
+python -m bench.run --list                     # shard names
+python -m bench.job mqt adder 4 heavy_hex      # one job</code></pre>
+  </div>
 </section>
 
-<footer>
-  Original work: J. Pflieger, <i>Benchmarking Quantum Compilers Based on Boolean Functions</i>, bachelor thesis,
-  Goethe University Frankfurt, January 2023. Data of the latest run: <a href="data/results.json">results.json</a>.
-</footer>
+<footer>Jannik Pflieger · bachelor thesis 2022/23, re-run 2026 · <a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">GitHub</a></footer>
 </main>
+<div class="tip" id="tip" role="tooltip"></div>
 <script src="app.js"></script>
 </body>
 </html>
