@@ -32,9 +32,26 @@ KEYS = {"compiler": "c", "function": "f", "n_inputs": "n", "n_qubits": "q", "top
         "timeout": "to"}
 
 
+# Z rotations are virtual (frame changes in software) on all three platforms, so they cost no error.
+Z_GATES = {"rz", "p", "t", "tdg", "s", "sdg", "z", "RZ", "RZGate"}
+
+
 def esp(r):
     p = NOISE[PLATFORM[r["topology"]]]
-    return (1 - p["e1"]) ** r.get("single_qubit", 0) * (1 - p["e2"]) ** r["two_qubit"]
+    one = r.get("single_qubit", 0) - sum(v for k, v in (r.get("counts") or {}).items() if k in Z_GATES)
+    return (1 - p["e1"]) ** one * (1 - p["e2"]) ** r["two_qubit"]
+
+
+def missing_shards(recs):
+    """Shards of the benchmark (see bench.run.shards) without a single record in this run."""
+    from .run import ANCILLA, LEVELS, MAIN
+    from .topologies import TOPOLOGIES
+
+    have = {(r["compiler"], r["topology"]) for r in recs}
+    comps = {r["compiler"] for r in recs}
+    miss = [f"main/{c}/{t}" for c in MAIN for t in TOPOLOGIES if (c, t) not in have]
+    miss += [f"study/{c}" for c in LEVELS + ANCILLA if c not in comps]
+    return miss
 
 
 def load_run(d):
@@ -74,7 +91,16 @@ def main():
             if r.get("status") == "ok" and r.get("study", "main") == "main":
                 history.append([meta["run_id"], r["compiler"], r["function"], r["n_inputs"], r["topology"],
                                 r["two_qubit"], r.get("verified")])
-        latest = (meta, recs)
+        # Only a complete run replaces the results shown on the site, so a failed shard (for example
+        # a broken install of one compiler) does not silently drop that compiler from the site.
+        miss = missing_shards(recs)
+        if miss:
+            print(f"run {meta['run_id']} is incomplete ({len(miss)} shards missing, e.g. {miss[:3]}); "
+                  "kept in the history, not shown as latest")
+        else:
+            latest = (meta, recs)
+    if latest is None:
+        raise SystemExit("no complete run found")
     meta, recs = latest
     with open(os.path.join(HERE, "results", "thesis_2022.json")) as f:
         old = json.load(f)

@@ -32,6 +32,7 @@ const fs = require("fs");
     .headline { margin: 0 0 18px; max-width: 60ch; font-size: 1.3rem; }
     .fgrid { display: block; }
     .finding { padding: 12px 18px 8px; }
+    .finding .ylab { display: none; }
     .url { position: fixed; left: 56px; bottom: 18px; color: var(--ink-2); font-size: 0.95rem; }` });
   await p.evaluate(() => {
     document.querySelector("#page-overview .finding header h2").textContent += " (two-qubit gates, " + document.querySelector("#f1-func [aria-pressed=true]").textContent + ")";
