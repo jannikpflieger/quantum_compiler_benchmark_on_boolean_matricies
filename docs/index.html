@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boolean Oracle Compilation</title>
 <meta name="description" content="How many gates do quantum compilers need for reversible Boolean functions? A benchmark of eleven compilers on six qubit layouts, re-run monthly.">
+<meta name="author" content="Jannik Pflieger">
+<link rel="canonical" href="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Boolean oracle compilation">
+<meta property="og:title" content="How well do quantum compilers handle Boolean functions?">
+<meta property="og:description" content="Eleven quantum compilers, six qubit layouts, every circuit checked by simulation. A 2022 bachelor thesis, re-run with current tools.">
+<meta property="og:url" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/">
+<meta property="og:image" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Two-qubit gates for an AND oracle: function-based compilers versus generic matrix synthesis">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How well do quantum compilers handle Boolean functions?">
+<meta name="twitter:description" content="Eleven quantum compilers, six qubit layouts, every circuit checked by simulation.">
+<meta name="twitter:image" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/social.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -34,6 +49,7 @@
   <div class="intro">
     <h1>How well do quantum compilers handle Boolean functions?</h1>
     <p class="lead">Eleven compilers turn reversible Boolean oracles into circuits for six qubit layouts. Every circuit is checked by simulation.</p>
+    <p class="headline" id="headline"></p>
     <dl class="stats" id="stats"></dl>
   </div>
 
@@ -81,6 +97,14 @@
       <header><span class="fnum">6</span><h2>Changes since 2022</h2></header>
       <p class="callout" id="f6-text"></p>
       <div class="table-wrap" id="f6-table"></div>
+    </article>
+    <article class="finding span2 story">
+      <header><h2>2022 thesis vs. now</h2></header>
+      <div class="then-now">
+        <div><span class="tn-year">2022</span><p>4 compilers on 4 layouts. Qiskit was best in most cases.</p></div>
+        <div><span class="tn-year">2026</span><p><span id="story-now">11 compilers on 6 layouts, including IBM and Google devices.</span> Circuits checked by simulation, re-run monthly. No single winner.</p></div>
+      </div>
+      <p class="tn-bug"><b>Found on the way:</b> Qrisp's Gray synthesis returns wrong circuits for XOR from 4 qubits. I traced it to one function and wrote a four-line fix.</p>
     </article>
   </div>
 </section>
@@ -247,7 +271,10 @@ python -m bench.job mqt adder 4 heavy_hex      # one job</code></pre>
   </div>
 </section>
 
-<footer>Jannik Pflieger · bachelor thesis 2022/23, re-run 2026 · <a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">GitHub</a></footer>
+<footer>
+  <div><b>Jannik Pflieger</b> · My 2022/23 bachelor thesis on quantum compilation, rebuilt with current tools.</div>
+  <div class="flinks"><a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">GitHub</a> <a href="https://www.linkedin.com/in/LINKEDIN_HANDLE/" id="linkedin">LinkedIn</a></div>
+</footer>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="app.js"></script>

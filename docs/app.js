@@ -280,6 +280,28 @@ function renderStats() {
   for (const [v, k] of items) { const d = h("div"); d.append(h("dd", {}, String(v)), h("dt", {}, k)); dl.appendChild(d); }
 }
 
+// ---------------------------------------------------------------- overview: headline
+// Largest gap between the best function-based and the best matrix compiler (fully connected),
+// taken at the largest size where both have a verified circuit.
+function renderHeadline() {
+  let top = null;
+  for (const f of SCALING) {
+    const [a, b] = SIZES[f];
+    for (let q = b; q >= a; q--) {
+      const bf = bestOf(FN_IDS, f, "fully", q), bm = bestOf(MX_IDS, f, "fully", q);
+      if (!bf || !bm) continue;
+      const r = bm.r.two / Math.max(1, bf.r.two);
+      if (!top || r > top.r) top = { f, q, r };
+      break;
+    }
+  }
+  const comps = new Set(DATA.results.filter(isMain).map((r) => r.c).filter((c) => c !== "reference"));
+  $("story-now").textContent = `${comps.size} compilers on ${TOPOS.length} layouts, including IBM and Google devices.`;
+  if (!top) { $("headline").textContent = ""; return; }
+  if (!f1.picked) { f1.picked = true; f1.func = top.f; segmented("f1-func", SCALING.map((k) => [k, FNAME[k]]), () => f1.func, (k) => { f1.func = k; renderF1(); }); }
+  $("headline").innerHTML = `Compilers that read the Boolean function need up to <span class="num">${xfmt(top.r)}</span> fewer two-qubit gates than generic matrix synthesis (${FNAME[top.f]}, ${top.q} qubits).`;
+}
+
 // ---------------------------------------------------------------- finding 1: function vs matrix
 const f1 = { func: "and" };
 function bestOf(ids, f, t, q) {
@@ -768,7 +790,7 @@ function allPairs(n) { const e = []; for (let i = 0; i < n; i++) for (let j = i 
 
 // ---------------------------------------------------------------- pages
 const PAGES = {
-  overview: () => { renderStats(); renderF1(); renderF2(); renderF3(); renderF4(); renderF5(); renderF6(); },
+  overview: () => { renderStats(); renderHeadline(); renderF1(); renderF2(); renderF3(); renderF4(); renderF5(); renderF6(); },
   results: renderExplorer,
   reliability: () => { renderReliability(); renderCoverage(); },
   studies: () => { renderLevels(); renderAncilla(); renderOld(); },
