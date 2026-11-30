@@ -1,7 +1,7 @@
 {
  "run_id": "2026-11-27",
  "mode": "pinned",
- "jobs": 4490,
+ "jobs": 4514,
  "versions": {
   "qiskit": "2.6.2",
   "pytket": "2.18.5",
@@ -16,5 +16,16 @@
   "mqt-syrec": "2.1.0",
   "qrisp": "0.9.10",
   "quilc": "1.26.0"
- }
+ },
+ "patches": [
+  {
+   "compilers": [
+    "bqskit"
+   ],
+   "jobs": 124,
+   "replaced": 100,
+   "date": "2026-11-30",
+   "why": "BQSKit re-run with pinned versions after fixing parallel BQSKit jobs (PR #10) (workflow run 46402369046)"
+  }
+ ]
 }
