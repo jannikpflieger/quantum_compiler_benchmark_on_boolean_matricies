@@ -91,10 +91,6 @@ ul.tight li { margin: 3px 0; }
 
 /* overview */
 .intro { padding: 8px 0 20px; }
-.stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 0; }
-.stats div { display: flex; flex-direction: column-reverse; }
-.stats dd { margin: 0; font-size: 1.45rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.stats dt { font-size: 0.8rem; color: var(--ink-2); }
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .finding { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px 14px; box-shadow: var(--shadow); min-width: 0; }
 .finding.span2 { grid-column: span 2; }
