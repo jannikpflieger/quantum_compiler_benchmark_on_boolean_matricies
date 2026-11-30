@@ -26,7 +26,7 @@ const fs = require("fs");
 
   // link preview: title, headline and the finding-1 chart on one 1200x630 card
   await p.addStyleTag({ content: `
-    .bar, footer, .stats, .lead, .fgrid > :not(:first-child), .finding .controls, .finding .callout { display: none !important; }
+    .bar, footer, .lead, .fgrid > :not(:first-child), .finding .controls, .finding .callout { display: none !important; }
     main { max-width: none; padding: 0 56px; }
     .intro h1 { margin: 40px 0 14px; font-size: 2.3rem; max-width: 26ch; }
     .headline { margin: 0 0 18px; max-width: 60ch; font-size: 1.3rem; }

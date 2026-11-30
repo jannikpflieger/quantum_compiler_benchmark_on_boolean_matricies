@@ -267,19 +267,6 @@ function points(c, f, t, metric, onlyVerified) {
   return out.sort((a, b) => a.x - b.x);
 }
 
-// ---------------------------------------------------------------- overview: stats
-function renderStats() {
-  const main = DATA.results.filter(isMain);
-  const comps = new Set(main.map((r) => r.c).filter((c) => c !== "reference"));
-  const ok = main.filter(verified).length;
-  const date = new Date((DATA.latest.run_id || "").slice(0, 10)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const items = [[comps.size, "compiler setups"], [SCALING.length + 4, "functions"], [TOPOS.length, "layouts"],
-    [ok.toLocaleString("en-US"), "verified circuits"], [date, "latest run"]];
-  const dl = $("stats");
-  dl.innerHTML = "";
-  for (const [v, k] of items) { const d = h("div"); d.append(h("dd", {}, String(v)), h("dt", {}, k)); dl.appendChild(d); }
-}
-
 // ---------------------------------------------------------------- overview: headline
 // Largest gap between the best function-based and the best matrix compiler (fully connected),
 // taken at the largest size where both have a verified circuit. The ratio itself is not shown:
@@ -817,7 +804,7 @@ function allPairs(n) { const e = []; for (let i = 0; i < n; i++) for (let j = i 
 
 // ---------------------------------------------------------------- pages
 const PAGES = {
-  overview: () => { renderStats(); renderHeadline(); renderF1(); renderF2(); renderF3(); renderF4(); renderF5(); renderF6(); },
+  overview: () => { renderHeadline(); renderF1(); renderF2(); renderF3(); renderF4(); renderF5(); renderF6(); },
   results: renderExplorer,
   reliability: () => { renderReliability(); renderCoverage(); },
   studies: () => { renderLevels(); renderAncilla(); renderOld(); },
