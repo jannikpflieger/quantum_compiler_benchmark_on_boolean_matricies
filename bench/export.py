@@ -86,6 +86,7 @@ def main():
     latest = None
     for d in runs:
         meta, recs = load_run(d)
+        meta.setdefault("jobs", len(recs))  # older run.json files have no job count
         metas.append(meta)
         for r in recs:
             if r.get("status") == "ok" and r.get("study", "main") == "main":
