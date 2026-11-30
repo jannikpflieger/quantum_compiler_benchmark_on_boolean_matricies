@@ -24,14 +24,19 @@ gates for a given qubit layout. Compilers that accept a Boolean function get the
   Sycamore (54 qubits). IonQ's all-to-all connectivity is the fully connected layout.
 - **Metrics:** two-qubit gates, single-qubit gates, depth, two-qubit depth, T-count and
   arbitrary rotations, compile time, peak memory, and an estimated success probability from
-  published gate error rates (IBM Heron, Google Sycamore, IonQ Forte).
+  published gate error rates (IBM Heron, Google Sycamore, IonQ Forte; Z rotations count as free).
 - **Studies:** optimisation levels (Qiskit 0 to 3, tket 0 to 2, MQT line-aware vs.
   cost-aware synthesis) and helper qubits (Qiskit's multi-controlled X with and without
   ancillas).
 
 Every compiled circuit with up to 24 used qubits is simulated and checked against the oracle,
-using the initial and final qubit placement reported by the compiler. Helper qubits must start
-and end in |0⟩. Two-qubit gates are checked against the layout.
+using the initial and final qubit placement reported by the compiler: on every input where that
+fits in memory, otherwise on a random sample of inputs (at least 4). Larger circuits are not
+checked and are marked as such. Helper qubits must start and end in |0⟩. Two-qubit gates are
+checked against the layout.
+
+Some compilers use helper qubits (MQT in particular). Gate counts are compared per number of
+logical qubits, so the site marks helper qubits next to the counts.
 
 ## Layout of the repository
 
@@ -68,7 +73,8 @@ python -m bench.collect out 2026-12-01 pinned        # merge into results/runs/2
 python -m bench.export                               # rebuild the site data
 ```
 
-`requirements*.txt` pin the versions of the published runs; `requirements-latest/` lists the
+`bench.export` shows the newest *complete* run on the site (every shard has results); an
+incomplete run stays in the history only. `requirements*.txt` pin the versions of the published runs; `requirements-latest/` lists the
 same packages without versions, which the monthly run uses.
 
 On GitHub the workflow `Benchmark` runs on the 1st of every month with the newest releases,

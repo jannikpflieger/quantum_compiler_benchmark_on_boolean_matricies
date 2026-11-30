@@ -271,9 +271,9 @@ function points(c, f, t, metric, onlyVerified) {
 function renderStats() {
   const main = DATA.results.filter(isMain);
   const comps = new Set(main.map((r) => r.c).filter((c) => c !== "reference"));
-  const ok = DATA.results.filter(verified).length;
+  const ok = main.filter(verified).length;
   const date = new Date((DATA.latest.run_id || "").slice(0, 10)).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const items = [[comps.size, "compilers"], [SCALING.length + 4, "functions"], [TOPOS.length, "layouts"],
+  const items = [[comps.size, "compiler setups"], [SCALING.length + 4, "functions"], [TOPOS.length, "layouts"],
     [ok.toLocaleString("en-US"), "verified circuits"], [date, "latest run"]];
   const dl = $("stats");
   dl.innerHTML = "";
@@ -282,7 +282,8 @@ function renderStats() {
 
 // ---------------------------------------------------------------- overview: headline
 // Largest gap between the best function-based and the best matrix compiler (fully connected),
-// taken at the largest size where both have a verified circuit.
+// taken at the largest size where both have a verified circuit. The ratio itself is not shown:
+// it grows exponentially with size and depends on where matrix synthesis hits the time limit.
 function renderHeadline() {
   let top = null;
   for (const f of SCALING) {
@@ -291,15 +292,16 @@ function renderHeadline() {
       const bf = bestOf(FN_IDS, f, "fully", q), bm = bestOf(MX_IDS, f, "fully", q);
       if (!bf || !bm) continue;
       const r = bm.r.two / Math.max(1, bf.r.two);
-      if (!top || r > top.r) top = { f, q, r };
+      if (!top || r > top.r) top = { f, q, r, two: bf.r.two, fc: bf.c, mtwo: bm.r.two, mc: bm.c };
       break;
     }
   }
   const comps = new Set(DATA.results.filter(isMain).map((r) => r.c).filter((c) => c !== "reference"));
-  $("story-now").textContent = `${comps.size} compilers on ${TOPOS.length} layouts, including IBM and Google devices.`;
+  const kits = new Set([...comps].map((c) => c.replace(/_(matrix|pprm|gray)$/, "")));
+  $("story-now").textContent = `${comps.size} compiler setups from ${kits.size} toolkits on ${TOPOS.length} layouts, including IBM and Google devices.`;
   if (!top) { $("headline").textContent = ""; return; }
   if (!f1.picked) { f1.picked = true; f1.func = top.f; segmented("f1-func", SCALING.map((k) => [k, FNAME[k]]), () => f1.func, (k) => { f1.func = k; renderF1(); }); }
-  $("headline").innerHTML = `Compilers that read the Boolean function need up to <span class="num">${xfmt(top.r)}</span> fewer two-qubit gates than generic matrix synthesis (${FNAME[top.f]}, ${top.q} qubits).`;
+  $("headline").innerHTML = `Compilers that know the oracle is a Boolean function need far fewer two-qubit gates than generic unitary synthesis: ${FNAME[top.f]} on ${top.q} qubits takes <span class="num">${nfmt(top.two)}</span> with ${CMAP[top.fc].name} instead of <span class="num">${nfmt(top.mtwo)}</span> with ${CMAP[top.mc].name}.`;
 }
 
 // ---------------------------------------------------------------- finding 1: function vs matrix
@@ -309,6 +311,7 @@ function bestOf(ids, f, t, q) {
   for (const c of ids) { const r = get(c, f, t, q); if (verified(r) && (!best || r.two < best.r.two)) best = { c, r }; }
   return best;
 }
+const rowName = (c) => (c === "qiskit_mcx:1_clean_kg24" ? "Qiskit, 1 helper" : CMAP[c].name);
 function renderF1() {
   const f = f1.func, [a, b] = SIZES[f];
   const fn = [], mx = [];
@@ -331,7 +334,10 @@ function renderF1() {
 const f2 = { topo: "fully" };
 function renderF2() {
   const t = f2.topo;
-  const rows = [...FN_IDS, "reference", "qiskit_matrix", "cirq"];
+  // Reference rows (muted, not ranked): textbook construction, Qiskit's multi-controlled X with one
+  // clean helper qubit (helper-qubit study, AND/OR only) and two matrix compilers.
+  const rows = [...FN_IDS, "reference", "qiskit_mcx:1_clean_kg24", "qiskit_matrix", "cirq"];
+  const ranked = (c) => FN_IDS.includes(c) || MX_IDS.includes(c);
   const best = {};
   for (const f of SCALING) {
     const vals = FN_IDS.concat(MX_IDS).map((c) => get(c, f, t, REF_SIZE[f])).filter(verified).map((r) => r.two);
@@ -344,8 +350,8 @@ function renderF2() {
   table.appendChild(head);
   const wins = {};
   for (const c of rows) {
-    const tr = h("tr", c === "reference" || MX_IDS.includes(c) ? { class: "muted" } : {});
-    tr.appendChild(h("th", { scope: "row" }, CMAP[c].name));
+    const tr = h("tr", !FN_IDS.includes(c) ? { class: "muted" } : {});
+    tr.appendChild(h("th", { scope: "row" }, rowName(c)));
     for (const f of SCALING) {
       const r = get(c, f, t, REF_SIZE[f]);
       const td = h("td", { class: "num" });
@@ -358,16 +364,20 @@ function renderF2() {
       else {
         const ratio = best[f] ? r.two / best[f] : 1;
         td.textContent = nfmt(r.two);
-        if (r.v === "skipped") { td.textContent += "*"; td.classList.add("unv"); tipText = `${nfmt(r.two)} gates, too large to simulate`; }
+        const helpers = r.h > 0 ? ` with ${r.h} helper qubit${r.h > 1 ? "s" : ""}` : "";
+        if (r.v === "skipped") { td.textContent += "*"; td.classList.add("unv"); tipText = `${nfmt(r.two)} gates${helpers}, too large to simulate`; }
         else {
           // closeness to the best: 1× → step 5, ≥30× → step 0
           const step = Math.max(0, Math.min(5, Math.round(5 - (Math.log10(ratio) / Math.log10(30)) * 5)));
           td.classList.add(`h${step}`);
-          if (ratio === 1 && c !== "reference") { td.classList.add("best"); (wins[c] = wins[c] || []).push(FNAME[f]); }
-          tipText = ratio === 1 ? `${nfmt(r.two)} gates, best` : `${nfmt(r.two)} gates, ${xfmt(ratio)} the best`;
+          if (ratio === 1 && ranked(c)) { td.classList.add("best"); (wins[f] = wins[f] || []).push({ c, h: r.h || 0 }); }
+          tipText = ratio === 1 ? `${nfmt(r.two)} gates${helpers}, best`
+            : ratio < 1 ? `${nfmt(r.two)} gates${helpers}, below the best ranked compiler (${nfmt(best[f])})`
+            : `${nfmt(r.two)} gates${helpers}, ${xfmt(ratio)} the best`;
         }
+        if (r.h > 0) td.appendChild(h("sup", { class: "hq" }, `+${r.h}`));
       }
-      hoverable(td, () => [{ head: true, text: `${CMAP[c].name} · ${FNAME[f]} · ${REF_SIZE[f]} qubits` }, { text: tipText }]);
+      hoverable(td, () => [{ head: true, text: `${rowName(c)} · ${FNAME[f]} · ${REF_SIZE[f]} qubits` }, { text: tipText }]);
       tr.appendChild(td);
     }
     table.appendChild(tr);
@@ -379,9 +389,26 @@ function renderF2() {
   sc.innerHTML = "";
   sc.append(h("span", {}, "best"));
   for (let i = 5; i >= 0; i--) sc.appendChild(h("i", { class: `h${i}` }));
-  sc.append(h("span", {}, "30× or more"), h("span", { class: "sp" }, "* not simulated · ✗ wrong · ⏱ time limit · – not run"));
-  const parts = Object.entries(wins).sort((a, b) => b[1].length - a[1].length).map(([c, fs]) => `<b>${CMAP[c].name}</b> for ${listJoin(fs)}`);
-  $("f2-text").innerHTML = parts.length ? `Fewest two-qubit gates: ${parts.join("; ")}.` : "";
+  sc.append(h("span", {}, "30× or more"), h("span", { class: "sp" }, "+n helper qubits · * not simulated · ✗ wrong · ⏱ time limit · – not run"));
+  // group functions by their (possibly tied) winners
+  const groups = new Map();
+  for (const f of SCALING) {
+    if (!wins[f]) continue;
+    const k = wins[f].map((w) => w.c).join("|");
+    if (!groups.has(k)) groups.set(k, { ws: wins[f], fs: [], hq: false });
+    const g = groups.get(k);
+    g.fs.push(FNAME[f]);
+    g.hq = g.hq || wins[f].some((w) => w.h > 0);
+  }
+  const parts = [...groups.values()].sort((a, b) => b.fs.length - a.fs.length)
+    .map((g) => `<b>${listJoin(g.ws.map((w) => CMAP[w.c].name))}</b>${g.ws.length > 1 ? " (tie)" : ""} for ${listJoin(g.fs)}${g.hq ? " (using helper qubits)" : ""}`);
+  let txt = parts.length ? `Fewest two-qubit gates: ${parts.join("; ")}.` : "";
+  const mcx = get("qiskit_mcx:1_clean_kg24", "and", t, REF_SIZE.and), wa = wins.and && wins.and[0];
+  if (wa && wa.h > 0 && verified(mcx)) {
+    const ra = get(wa.c, "and", t, REF_SIZE.and);
+    txt += ` With helper qubits allowed for all, Qiskit's multi-controlled X needs ${nfmt(mcx.two)} for AND with one helper (${CMAP[wa.c].name}: ${nfmt(ra.two)} with ${ra.h}).`;
+  }
+  $("f2-text").innerHTML = txt;
 }
 
 // ---------------------------------------------------------------- finding 3: layout overhead
@@ -461,7 +488,7 @@ function renderF4() {
       tipRows.push({ text: `${nfmt(r.two)} two-qubit, ${nfmt(r.one ?? 0)} single-qubit gates` });
       rows.push({ name: CMAP[c].name, v: r.esp || 0, tip: tipRows });
     } else {
-      const why = r.s === "timeout" ? "time limit" : r.s === "memory" ? "memory limit" : r.s !== "ok" ? "error" : r.v === "failed" ? "wrong circuit" : "not simulated";
+      const why = r.s === "timeout" ? "time limit" : r.s === "memory" ? "memory limit" : r.s !== "ok" ? (/has only \d+ qubits/.test(r.err || "") ? "device too small" : "error") : r.v === "failed" ? "wrong circuit" : "not simulated";
       rows.push({ name: CMAP[c].name, v: -1, na: why });
     }
   }

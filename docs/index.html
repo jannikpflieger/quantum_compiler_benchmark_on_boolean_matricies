@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boolean Oracle Compilation</title>
-<meta name="description" content="How many gates do quantum compilers need for reversible Boolean functions? A benchmark of eleven compilers on six qubit layouts, re-run monthly.">
+<meta name="description" content="How many gates do quantum compilers need for reversible Boolean functions? A benchmark of eleven compiler setups from nine toolkits on six qubit layouts, re-run monthly.">
 <meta name="author" content="Jannik Pflieger">
 <link rel="canonical" href="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Boolean oracle compilation">
 <meta property="og:title" content="How well do quantum compilers handle Boolean functions?">
-<meta property="og:description" content="Eleven quantum compilers, six qubit layouts, every circuit checked by simulation. A 2022 bachelor thesis, re-run with current tools.">
+<meta property="og:description" content="Eleven compiler setups from nine toolkits, six qubit layouts, circuits checked by simulation. A 2022 bachelor thesis, re-run with current tools.">
 <meta property="og:url" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/">
 <meta property="og:image" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/social.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Two-qubit gates for an AND oracle: function-based compilers versus generic matrix synthesis">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How well do quantum compilers handle Boolean functions?">
-<meta name="twitter:description" content="Eleven quantum compilers, six qubit layouts, every circuit checked by simulation.">
+<meta name="twitter:description" content="Eleven compiler setups from nine toolkits, six qubit layouts, circuits checked by simulation.">
 <meta name="twitter:image" content="https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/social.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,7 @@
 <section class="page" id="page-overview" data-page="overview">
   <div class="intro">
     <h1>How well do quantum compilers handle Boolean functions?</h1>
-    <p class="lead">Eleven compilers turn reversible Boolean oracles into circuits for six qubit layouts. Every circuit is checked by simulation.</p>
+    <p class="lead">Eleven compiler setups from nine toolkits turn reversible Boolean oracles into circuits for six qubit layouts. Circuits up to 24 qubits are checked by simulation, the larger ones on a sample of inputs.</p>
     <p class="headline" id="headline"></p>
     <dl class="stats" id="stats"></dl>
   </div>
@@ -97,14 +97,15 @@
       <header><span class="fnum">6</span><h2>Changes since 2022</h2></header>
       <p class="callout" id="f6-text"></p>
       <div class="table-wrap" id="f6-table"></div>
+      <p class="note">Qiskit's 2022 Boolean-expression oracle (tweedledum) was removed in Qiskit 1.0. Its replacement, <code>BitFlipOracleGate</code>, expands the truth table into a sum of products, which for XOR has 2<sup>n−1</sup> terms.</p>
     </article>
     <article class="finding span2 story">
       <header><h2>2022 thesis vs. now</h2></header>
       <div class="then-now">
         <div><span class="tn-year">2022</span><p>4 compilers on 4 layouts. Qiskit was best in most cases.</p></div>
-        <div><span class="tn-year">2026</span><p><span id="story-now">11 compilers on 6 layouts, including IBM and Google devices.</span> Circuits checked by simulation, re-run monthly. No single winner.</p></div>
+        <div><span class="tn-year">2026</span><p><span id="story-now">11 compiler setups from 9 toolkits on 6 layouts, including IBM and Google devices.</span> Circuits checked by simulation, re-run monthly. No single winner.</p></div>
       </div>
-      <p class="tn-bug"><b>Found on the way:</b> Qrisp's Gray synthesis returns wrong circuits for XOR from 4 qubits. I traced it to one function and wrote a four-line fix.</p>
+      <p class="tn-bug"><b>Found on the way:</b> Qrisp's Gray synthesis returns wrong circuits for XOR from 4 qubits and the adder from 7 qubits. I traced it to one function and wrote a four-line fix.</p>
     </article>
   </div>
 </section>
@@ -146,9 +147,10 @@
   <div class="card">
     <h2 class="cardh">Compiler problems found</h2>
     <ul class="tight">
-      <li><b>Qrisp Gray synthesis</b>: wrong circuits for XOR and the adder from 4 qubits.</li>
+      <li><b>Qrisp Gray synthesis</b>: wrong circuits for XOR from 4 qubits and the adder from 7 qubits.</li>
       <li><b>MQT QMAP 3.11</b>: the dynamic initial layout reports a wrong <code>initial_layout</code>; MQT runs with the static layout here.</li>
-      <li><b>quilc</b>: a few wrong circuits on restricted layouts, probably numerical.</li>
+      <li><b>quilc</b>: 10 wrong circuits on restricted layouts (7 on the square grid), not reproducible on a re-run. The cause is unknown; an error in reading quilc's qubit placement is not ruled out.</li>
+      <li><b>BQSKit</b>: on GitHub's runners some jobs hang or lose their worker connection, even 3-qubit jobs that finish in seconds on another layout. Its coverage here understates BQSKit.</li>
     </ul>
   </div>
 </section>
@@ -202,7 +204,7 @@
     </div>
     <div class="card">
       <h2 class="cardh">Check</h2>
-      <p>Simulated up to 24 qubits. Limits: <span id="timeout-note">600 s</span>, 3.5 GB per job.</p>
+      <p>Simulated up to 24 qubits: on every input where feasible, otherwise on a random sample (at least 4 inputs). Larger circuits are not checked. Limits: <span id="timeout-note">600 s</span>, 3.5 GB per job.</p>
     </div>
   </div>
 
@@ -244,6 +246,7 @@
   <div class="card">
     <h2 class="cardh">Error rates for the success estimate</h2>
     <div class="table-wrap" id="noise-table"></div>
+    <p class="note">Estimate = (1 − e<sub>1</sub>)<sup>single-qubit gates</sup> · (1 − e<sub>2</sub>)<sup>two-qubit gates</sup>. Z rotations are counted as free (done in software on all three platforms).</p>
   </div>
 
   <div class="card">
@@ -259,6 +262,9 @@
       <li>Helper qubits are only checked for input |0⟩.</li>
       <li>One seed per job; one error rate per device.</li>
       <li>MQT needs more helper lines than the device layouts have for large majority and random functions.</li>
+      <li>MQT (and some Qrisp circuits) use helper qubits; the other compilers mostly do not. The scoreboard marks helper qubits, and the helper study shows what Qiskit reaches with them.</li>
+      <li>Qrisp has no router: on restricted layouts its circuits are routed by Qiskit's Sabre pass without further optimisation, so its layout overhead is mostly Qiskit's.</li>
+      <li>Matrix synthesis stops where the time limit is reached, so the gap to function-based compilers at that size is not a fixed factor; it keeps growing with size.</li>
     </ul>
   </div>
 
@@ -273,7 +279,7 @@ python -m bench.job mqt adder 4 heavy_hex      # one job</code></pre>
 
 <footer>
   <div><b>Jannik Pflieger</b> · My 2022/23 bachelor thesis on quantum compilation, rebuilt with current tools.</div>
-  <div class="flinks"><a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">GitHub</a> <a href="https://www.linkedin.com/in/LINKEDIN_HANDLE/" id="linkedin">LinkedIn</a></div>
+  <div class="flinks"><a href="https://github.com/jannikpflieger/quantum_compiler_benchmark_on_boolean_matricies">GitHub</a> <a href="https://www.linkedin.com/in/jannik-pflieger-470a83234/" id="linkedin">LinkedIn</a></div>
 </footer>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
