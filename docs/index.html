@@ -148,7 +148,7 @@
       <li><b>Qrisp Gray synthesis</b>: wrong circuits for XOR from 4 qubits and the adder from 7 qubits.</li>
       <li><b>MQT QMAP 3.11</b>: the dynamic initial layout reports a wrong <code>initial_layout</code>; MQT runs with the static layout here.</li>
       <li><b>quilc</b>: 10 circuits on restricted layouts (7 on the square grid) are completely wrong, not off by rounding: they match the oracle only 1 to 43 %. Not reproducible on a re-run; the cause is unknown, and an error in reading quilc's qubit placement is not ruled out.</li>
-      <li><b>BQSKit</b>: on GitHub's runners some jobs hang or lose their worker connection, even 3-qubit jobs that finish in seconds on another layout. Its coverage here understates BQSKit.</li>
+      <li><b>BQSKit</b>: its runtime server always uses the same network port, so parallel BQSKit jobs broke each other. BQSKit jobs now run one at a time (re-run on 30 Nov 2026, same versions). The remaining time limits (at 4 to 7 qubits) come from BQSKit's numerical synthesis itself.</li>
     </ul>
   </div>
 </section>
