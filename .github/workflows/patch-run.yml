@@ -1,0 +1,56 @@
+name: Patch run
+
+# Takes the shard artifacts of a partial benchmark run (Benchmark workflow with a 'shards' filter)
+# and replaces those compilers' results in a published run, on a branch for review.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: "id of the partial Benchmark workflow run"
+        required: true
+      run_id:
+        description: "published run to patch (folder in results/runs/)"
+        required: true
+      branch:
+        description: "branch to commit to (created from main)"
+        required: true
+      why:
+        description: "reason, stored in run.json"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    env:
+      SOURCE_RUN: ${{ inputs.source_run }}
+      RUN_ID: ${{ inputs.run_id }}
+      BRANCH: ${{ inputs.branch }}
+      WHY: ${{ inputs.why }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+          run-id: ${{ inputs.source_run }}
+          github-token: ${{ github.token }}
+      - name: Patch and commit
+        run: |
+          pip install -q numpy
+          python -m bench.patch_run shards "$RUN_ID" "$WHY (workflow run $SOURCE_RUN)"
+          python -m bench.export
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add results/runs docs/data
+          git commit -m "Patch run $RUN_ID with workflow run $SOURCE_RUN"
+          git push -f origin "$BRANCH"
