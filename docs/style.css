@@ -213,3 +213,4 @@ footer a { color: inherit; }
 .then-now p { margin: 0; color: var(--ink-2); font-size: 0.92rem; }
 .tn-year { font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .then-now { grid-template-columns: 1fr; } }
+.runlab { display: block; font-size: 0.75rem; color: var(--ink-2); white-space: normal; }

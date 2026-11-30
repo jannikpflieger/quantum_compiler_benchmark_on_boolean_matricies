@@ -787,13 +787,18 @@ function renderMethod() {
   // runs
   const rt = h("table");
   const rh = h("tr");
-  ["Run", "Jobs", "Qiskit", "tket", "Cirq", "quilc", "Qrisp", "MQT"].forEach((x, i) => rh.appendChild(h("th", { class: i === 1 ? "num" : "" }, x)));
+  // one column per toolkit (package name in run.json); "–" = not part of that run
+  const KITS = [["Qiskit", "qiskit"], ["tket", "pytket"], ["quilc", "quilc"], ["Qrisp", "qrisp"], ["MQT", "mqt-qmap"],
+    ["Cirq", "cirq-core"], ["PennyLane", "pennylane"], ["Qibo", "qibo"], ["BQSKit", "bqskit"]];
+  ["Run", "Jobs", ...KITS.map((k) => k[0])].forEach((x, i) => rh.appendChild(h("th", { class: i === 1 ? "num" : "" }, x)));
   rt.appendChild(rh);
   for (const r of [...DATA.runs].reverse()) {
     const v = r.versions || {};
     const tr = h("tr");
-    tr.append(h("td", {}, r.run_id), h("td", { class: "num" }, r.jobs ? r.jobs.toLocaleString("en-US") : "–"),
-      ...["qiskit", "pytket", "cirq-core", "quilc", "qrisp", "mqt-qmap"].map((k) => h("td", {}, v[k] || "–")));
+    const run = h("td", {}, r.run_id);
+    if (r.label) run.appendChild(h("small", { class: "runlab" }, r.label));
+    tr.append(run, h("td", { class: "num" }, r.jobs ? r.jobs.toLocaleString("en-US") : "–"),
+      ...KITS.map(([, k]) => h("td", {}, v[k] || "–")));
     rt.appendChild(tr);
   }
   $("runs-table").innerHTML = "";
