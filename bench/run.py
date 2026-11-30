@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 import signal
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -52,6 +53,11 @@ ANCILLA = ["qiskit_mcx:" + m for m in
            ["noaux_v24", "1_clean_b95", "1_clean_kg24", "2_clean_kg24", "n_clean_m15", "1_dirty_kg24", "n_dirty_i15"]]
 STUDY_TOPOS = ["fully", "heavy_hex"]
 TIMEOUT_FACTOR = {"bqskit": 2}  # numerical synthesis gets twice the time limit
+# Compilers whose jobs must not run in parallel on one machine. BQSKit's runtime server always
+# uses port 7472: parallel jobs connect to each other's server and fail with "Server connection
+# unexpectedly closed" or hang until the time limit. Such jobs get the whole machine instead.
+EXCLUSIVE = {"bqskit"}
+_exclusive_lock = threading.Lock()
 
 
 def series(study, compilers=None, topologies=None):
@@ -110,9 +116,16 @@ def _group_rss_mb(pgid):
 
 
 def run_job(comp, func, n_in, topo, timeout):
+    if comp.split(":")[0] in EXCLUSIVE:
+        with _exclusive_lock:
+            return _run_job(comp, func, n_in, topo, timeout)
+    return _run_job(comp, func, n_in, topo, timeout)
+
+
+def _run_job(comp, func, n_in, topo, timeout):
     py = python_for(comp)
     env = dict(os.environ, PYTHONWARNINGS="ignore")
-    env.setdefault("BQSKIT_WORKERS", "2")
+    env.setdefault("BQSKIT_WORKERS", str(os.cpu_count() or 2))  # BQSKit jobs run alone (EXCLUSIVE)
     t0 = time.time()
     from .oracles import n_outputs
     m = n_outputs(func, n_in)

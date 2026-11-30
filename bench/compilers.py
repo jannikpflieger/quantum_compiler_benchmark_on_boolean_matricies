@@ -308,6 +308,9 @@ def bqskit(func, n_in, topology, **opts):
         phys, e = _region(n_phys, e, n)
     m = oracles.matrix_big_endian(func, n_in)
     model = MachineModel(len(phys), e, gate_set={CNOTGate(), RXGate(), RYGate(), RZGate()})
+    # BQSKit's attached runtime server always listens on port 7472 (Compiler does not pass its
+    # port argument on to the server it starts), so two BQSKit jobs must never run at the same
+    # time on one machine; bench.run runs them one after another.
     with Compiler(num_workers=int(os.environ.get("BQSKIT_WORKERS", "2"))) as comp:
         t0 = time.perf_counter()
         out, pi, pf = compile(m, model=model, optimization_level=_level(opts, 2),

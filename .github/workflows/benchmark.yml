@@ -19,6 +19,9 @@ on:
       timeout:
         description: "time limit per compile job in seconds"
         default: "600"
+      shards:
+        description: "only shards whose name contains this text (e.g. main/bqskit/); results stay in the run's artifacts and are not committed"
+        default: ""
   push:
     branches-ignore: [main]
 
@@ -41,9 +44,11 @@ jobs:
         with:
           python-version: "3.13"
       - id: p
+        env:
+          SHARD_FILTER: ${{ inputs.shards }}
         run: |
           pip install -q numpy
-          echo "shards=$(python -m bench.run --list)" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python -m bench.run --list | python -c 'import json,sys; f=sys.argv[1]; print(json.dumps([s for s in json.load(sys.stdin) if f in s]))' "$SHARD_FILTER")" >> "$GITHUB_OUTPUT"
           echo "run_id=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "schedule" ]; then v=latest
           elif [ "${{ github.event_name }}" = "push" ]; then v=pinned
@@ -102,7 +107,8 @@ jobs:
 
   collect:
     needs: [plan, bench]
-    if: always() && needs.plan.result == 'success'
+    # a partial run (shards filter) is only kept as artifacts
+    if: always() && needs.plan.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.shards == '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
