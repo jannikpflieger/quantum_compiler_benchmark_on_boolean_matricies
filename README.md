@@ -2,8 +2,8 @@
 
 A re-run and extension of my bachelor thesis *Benchmarking Quantum Compilers Based on Boolean
 Functions* (Goethe University Frankfurt, January 2023) with current compiler versions, more
-compilers, more functions and real device layouts. The benchmark is rerun every month, so the
-site also shows how the compilers change over time.
+compilers, more functions and real device layouts. The site also compares
+the runs so far, to show how the compilers change over time.
 
 **Results and description: https://jannikpflieger.github.io/quantum_compiler_benchmark_on_boolean_matricies/**
 
@@ -53,7 +53,7 @@ logical qubits, so the site marks helper qubits next to the counts.
 | `results/runs/` | One folder per run: raw results and exact package versions |
 | `results/thesis_2022.json` | Numbers from the 2022 thesis |
 | `docs/` | The GitHub Pages site (plain HTML, CSS and JavaScript) |
-| `.github/workflows/benchmark.yml` | Monthly run as 85 parallel jobs on GitHub Actions |
+| `.github/workflows/benchmark.yml` | Full run as 85 parallel jobs on GitHub Actions, started by hand |
 
 ## Running it
 
@@ -75,9 +75,8 @@ python -m bench.export                               # rebuild the site data
 
 `bench.export` shows the newest *complete* run on the site (every shard has results); an
 incomplete run stays in the history only. `requirements*.txt` pin the versions of the published runs; `requirements-latest/` lists the
-same packages without versions, which the monthly run uses.
+same packages without versions, for runs with the newest releases.
 
-On GitHub the workflow `Benchmark` runs on the 1st of every month with the newest releases,
-commits the results and redeploys the site. It can also be started by hand (pinned or latest
-versions). The time limit is 600 s per compile job (1200 s for BQSKit) and the memory limit
+On GitHub the workflow `Benchmark` runs only when started by hand (pinned or latest versions).
+A full run on main commits the results and redeploys the site. The time limit is 600 s per compile job (1200 s for BQSKit) and the memory limit
 3.5 GB per job.
